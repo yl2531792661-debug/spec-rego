@@ -1,13 +1,21 @@
-// L058-case-reverse: lower, upper (Go's per-rune case maps), strings.reverse. Its row is in DESIGN.md "Leaves". The
-// seed's stub: everything it registers throws this leaf's not-implemented RegoError; the leaf's pull request replaces
-// it whole.
+// L058-case-reverse: lower, upper (Go's per-rune case maps), strings.reverse. Its row is in DESIGN.md "Leaves".
+//
+// OPA's lower and upper (topdown/builtins.go) are Go's strings.ToLower and ToUpper: each rune mapped by its
+// simple case mapping, one rune to one rune, so a rune whose full mapping is several runes (ß, İ, the ligatures)
+// stands unchanged, and Σ lowers to σ wherever it stands. strings.reverse is the string's runes in the other
+// order, its error naming it `reverse` as OPA's does. Every operand is refused when it is not a string.
 
-import { notImplemented } from '../core/errors.js';
+import { operandOf } from '../core/operands.js';
 import { defineBuiltin } from '../core/registry.js';
 
-const LEAF = 'L058-case-reverse';
-const stub = () => notImplemented(LEAF);
+// `s` with each code point mapped by `map` when that mapping is a single code point, else left as it is.
+function mapRunes(s, map) {
+  return [...s].map((ch) => {
+    const mapped = map(ch);
+    return [...mapped].length === 1 ? mapped : ch;
+  }).join('');
+}
 
-defineBuiltin('lower', { fn: stub });
-defineBuiltin('upper', { fn: stub });
-defineBuiltin('strings.reverse', { fn: stub });
+defineBuiltin('lower', { fn: ([s]) => mapRunes(operandOf('lower', 1, s, 'string'), (ch) => ch.toLowerCase()) });
+defineBuiltin('upper', { fn: ([s]) => mapRunes(operandOf('upper', 1, s, 'string'), (ch) => ch.toUpperCase()) });
+defineBuiltin('strings.reverse', { fn: ([s]) => [...operandOf('reverse', 1, s, 'string')].reverse().join('') });

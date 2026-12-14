@@ -1,10 +1,16 @@
-// L046-sort: sort. Its row is in DESIGN.md "Leaves". The seed's stub: everything it registers throws this leaf's
-// not-implemented RegoError; the leaf's pull request replaces it whole.
+// L046-sort: sort. Its row is in DESIGN.md "Leaves".
+//
+// OPA's sort (topdown/aggregates.go: builtinSort) is the elements of an array or a set as an array in the total
+// order of values (core/value.js's compare, ast.Compare), duplicates of an array kept. Any other operand is the
+// eval_type_error naming the two it allows.
 
-import { notImplemented } from '../core/errors.js';
+import { operandTypeError } from '../core/operands.js';
 import { defineBuiltin } from '../core/registry.js';
+import { arrayOf, compare, isArray, isSet } from '../core/value.js';
 
-const LEAF = 'L046-sort';
-const stub = () => notImplemented(LEAF);
+function sort([v]) {
+  if (!isArray(v) && !isSet(v)) throw operandTypeError('sort', 1, v, 'array', 'set');
+  return arrayOf([...v].sort(compare));
+}
 
-defineBuiltin('sort', { fn: stub });
+defineBuiltin('sort', { fn: sort });
